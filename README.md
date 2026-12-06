@@ -1,7 +1,21 @@
-# Product Hunt Viewer — v1.2
+# Product Hunt Viewer — v1.2.1
 
 Android app (Kotlin + Jetpack Compose) para navegar e filtrar lançamentos
 do Product Hunt pela API GraphQL v2, com acessibilidade TalkBack.
+
+## O que mudou na v1.2.1 (correções da revisão do PR #2)
+
+- Lista não trava mais carregando para sempre ao trocar o filtro durante
+  um carregamento (a busca antiga é cancelada e a nova sempre começa).
+- Favoritos sobrevivem ao reinício: além dos IDs, os dados completos dos
+  posts favoritos são persistidos; IDs sem dados são buscados pela API.
+- Interruptor "Somente hoje" com rótulo conectado ao TalkBack.
+- Voltar na tela de detalhes volta para a lista (não sai do app).
+- `signOut()` invalida respostas em voo.
+- Wrapper do Gradle regenerado com `distributionSha256Sum` e
+  `validateDistributionUrl=true`; `.gitignore` com `*.jks` de volta.
+- Contador do modo Favoritos mostra a contagem de favoritos; slug de
+  tópico resolvido por slug/nome exato; campo do token com `private set`.
 
 ## O que mudou na v1.2
 
@@ -23,9 +37,9 @@ do Product Hunt pela API GraphQL v2, com acessibilidade TalkBack.
 4. **Pacote e limpeza:** pacote `com.natam.producthunt` (antes
    `com.example.producthunt`), versionCode 3, versionName 1.2, `.gitignore`
    cobrindo chaves e pastas de build.
-5. **Favoritos e "Só hoje":** favoritos salvos localmente (IDs em
-   SharedPreferences, sem backend), botão favoritar na lista e nos
-   detalhes, filtro de favoritos e chip rápido "Só hoje".
+5. **Favoritos e "Só hoje":** favoritos salvos localmente (IDs e dados
+   dos posts em SharedPreferences, sem backend), botão favoritar na lista
+   e nos detalhes, filtro de favoritos e chip rápido "Só hoje".
 
 ## Como obter o token
 

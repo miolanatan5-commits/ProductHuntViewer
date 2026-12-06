@@ -92,7 +92,13 @@ fun PostsScreen(
                             if (showFavoritesOnly) "Favoritos" else "Product Hunt",
                             modifier = Modifier.semantics { heading() }
                         )
-                        val countText = if (totalCount > 0) {
+                        val countText = if (showFavoritesOnly) {
+                            // No modo Favoritos o contador é de favoritos,
+                            // não o total do feed.
+                            if (favoriteIds.isNotEmpty()) {
+                                "${favoriteIds.size} favoritos"
+                            } else null
+                        } else if (totalCount > 0) {
                             "$totalCount lançamentos"
                         } else if (posts.isNotEmpty()) {
                             "${posts.size} nesta página"

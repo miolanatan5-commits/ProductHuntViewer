@@ -2,6 +2,7 @@ package com.natam.producthunt
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -110,12 +111,14 @@ fun ProductHuntApp(viewModel: MainViewModel) {
     if (!viewModel.hasToken) {
         TokenScreen(
             tokenValue = viewModel.tokenFieldValue,
-            onTokenChange = { viewModel.tokenFieldValue = it },
+            onTokenChange = { viewModel.onTokenFieldChange(it) },
             onSubmit = { viewModel.submitToken() },
             isValidating = viewModel.validatingToken,
             errorMessage = viewModel.tokenError
         )
     } else if (selectedPost != null) {
+        // Voltar na tela de detalhes volta para a lista, em vez de sair do app.
+        BackHandler { selectedPost = null }
         val post = selectedPost!!
         PostDetailScreen(
             post = post,

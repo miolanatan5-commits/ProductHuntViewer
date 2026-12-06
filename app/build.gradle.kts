@@ -22,8 +22,8 @@ android {
         applicationId = "com.natam.producthunt"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.2.1"
 
         vectorDrawables {
             useSupportLibrary = true

@@ -135,6 +135,43 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
         }
     }
 
+    /** Busca um único post pelo ID — usado para recuperar favoritos salvos
+     *  cujos dados não estão mais no cache (ex: depois de reiniciar o app
+     *  numa versão antiga, que só salvava os IDs). Falha silenciosa: o
+     *  chamador simplesmente ignora os IDs que não voltarem. */
+    fun fetchPostById(postId: String): ApiResult<Post> {
+        val query = """
+            query {
+              post(id: "${escape(postId)}") {
+                id
+                name
+                tagline
+                description
+                votesCount
+                commentsCount
+                url
+                website
+                createdAt
+                featuredAt
+                thumbnail { url }
+                topics(first: 5) { edges { node { name } } }
+                makers { name }
+              }
+            }
+        """.trimIndent()
+
+        return when (val result = graphqlRequest(query)) {
+            is ApiResult.Error -> result
+            is ApiResult.Success -> {
+                try {
+                    ApiResult.Success(parsePost(result.data.getJSONObject("post")))
+                } catch (e: Exception) {
+                    ApiResult.Error("Erro ao interpretar post: ${e.message}")
+                }
+            }
+        }
+    }
+
     fun fetchTopics(search: String?): ApiResult<List<Topic>> {
         val args = mutableListOf("first: 30", "order: FOLLOWERS_COUNT")
         search?.takeIf { it.isNotBlank() }?.let { args.add("query: \"${escape(it)}\"") }

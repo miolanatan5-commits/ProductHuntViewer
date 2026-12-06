@@ -15,6 +15,7 @@ import com.natam.producthunt.data.ProductHuntApi
 import com.natam.producthunt.data.TokenStore
 import com.natam.producthunt.data.Topic
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -28,6 +29,13 @@ class MainViewModel(
         private set
 
     var tokenFieldValue by mutableStateOf("")
+        private set
+
+    /** Único jeito de mudar o campo do token de fora do ViewModel. */
+    fun onTokenFieldChange(value: String) {
+        tokenFieldValue = value
+    }
+
     var tokenError by mutableStateOf<String?>(null)
         private set
     var validatingToken by mutableStateOf(false)
@@ -43,23 +51,56 @@ class MainViewModel(
     var filters by mutableStateOf(PostFilters())
         private set
 
-    // Favoritos (melhoria 5): IDs salvos localmente + cache dos posts já
-    // vistos, para a tela de favoritos funcionar mesmo sem nova chamada.
+    // Favoritos (melhoria 5): IDs salvos localmente + dados completos dos
+    // posts persistidos, para a tela de favoritos funcionar depois de
+    // reiniciar o app — antes só os IDs sobreviviam e a lista aparecia vazia.
     var favoriteIds by mutableStateOf(favoritesStore.getFavoriteIds())
         private set
     var showFavoritesOnly by mutableStateOf(false)
         private set
-    private val favoritePostsById = mutableMapOf<String, Post>()
+    private val favoritePostsById = mutableMapOf<String, Post>().apply {
+        favoritesStore.getFavoritePosts().forEach { put(it.id, it) }
+    }
+    /** Quantos favoritos existem (usado no contador do modo Favoritos). */
+    val favoriteCount: Int
+        get() = favoriteIds.size
 
     fun toggleFavorite(post: Post) {
         favoriteIds = favoritesStore.toggle(post.id)
-        if (favoriteIds.contains(post.id)) favoritePostsById[post.id] = post
+        if (favoriteIds.contains(post.id)) {
+            favoritePostsById[post.id] = post
+            favoritesStore.savePost(post)
+        } else {
+            favoritePostsById.remove(post.id)
+            favoritesStore.removePost(post.id)
+        }
     }
 
     fun isFavorite(postId: String): Boolean = favoriteIds.contains(postId)
 
     fun toggleShowFavorites() {
         showFavoritesOnly = !showFavoritesOnly
+        if (showFavoritesOnly) restoreMissingFavorites()
+    }
+
+    /**
+     * Recupera os dados dos favoritos cujos IDs estão salvos mas cujos posts
+     * não estão no cache (ex: favoritos de uma versão antiga, que só salvava
+     * os IDs). Busca cada um pela API; os que não voltarem simplesmente
+     * continuam fora da lista.
+     */
+    private fun restoreMissingFavorites() {
+        val missing = favoriteIds.filter { !favoritePostsById.containsKey(it) }
+        if (missing.isEmpty()) return
+        viewModelScope.launch {
+            missing.forEach { id ->
+                val result = withContext(Dispatchers.IO) { api.fetchPostById(id) }
+                if (result is ApiResult.Success) {
+                    favoritePostsById[id] = result.data
+                    favoritesStore.savePost(result.data)
+                }
+            }
+        }
     }
 
     /** Liga/desliga o filtro "Só hoje" (postedAfter/Before do dia atual). */
@@ -124,6 +165,12 @@ class MainViewModel(
     }
 
     fun signOut() {
+        // Invalida qualquer resposta em voo: sem isso ela poderia ser
+        // aplicada ao cache depois do logout (mesmo bug da troca de filtro).
+        requestGeneration++
+        fetchJob?.cancel()
+        fetchJob = null
+        isLoading = false
         tokenStore.clearToken()
         hasToken = false
         pageCache.clear()
@@ -136,6 +183,10 @@ class MainViewModel(
     // carregando) e da geracao antiga e descartada, em vez de ser gravada por cima do
     // cache ja limpo - isso que causava a pagina mostrar so 1 item ou o total errado.
     private var requestGeneration = 0
+
+    // Trabalho de busca em voo: cancelado quando um novo reset começa, para
+    // a requisicao nova nunca ficar bloqueada pela antiga.
+    private var fetchJob: Job? = null
 
     /** Reinicia a paginacao do zero (usado ao aplicar filtros ou no primeiro carregamento). */
     fun resetAndLoad() {
@@ -164,33 +215,46 @@ class MainViewModel(
     }
 
     private fun fetchPage(afterCursor: String?, targetIndex: Int, generation: Int) {
-        if (isLoading) return
+        // Cancela a busca anterior em voo: sem isso o `if (isLoading) return`
+        // antigo bloqueava a requisicao nova e, como a resposta antiga era
+        // descartada pela geracao antes de resetar isLoading, a lista ficava
+        // carregando para sempre. Agora a nova requisicao sempre começa.
+        fetchJob?.cancel()
         isLoading = true
         errorMessage = null
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                api.fetchPosts(filters, afterCursor)
-            }
-            // Se um novo reset (troca de filtro) aconteceu enquanto essa chamada
-            // estava em voo, essa resposta e antiga: ignora e nao mexe no cache atual.
-            if (generation != requestGeneration) return@launch
-            isLoading = false
-            when (result) {
-                is ApiResult.Success -> {
-                    val page = result.data
-                    page.posts.forEach { favoritePostsById[it.id] = it }
-                    if (targetIndex < pageCache.size) {
-                        pageCache[targetIndex] = page
-                    } else {
-                        pageCache.add(page)
+        fetchJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    api.fetchPosts(filters, afterCursor)
+                }
+                // Se um novo reset (troca de filtro) aconteceu enquanto essa chamada
+                // estava em voo, essa resposta e antiga: ignora e nao mexe no cache atual.
+                if (generation != requestGeneration) return@launch
+                when (result) {
+                    is ApiResult.Success -> {
+                        val page = result.data
+                        page.posts.forEach {
+                            favoritePostsById[it.id] = it
+                            if (favoriteIds.contains(it.id)) favoritesStore.savePost(it)
+                        }
+                        if (targetIndex < pageCache.size) {
+                            pageCache[targetIndex] = page
+                        } else {
+                            pageCache.add(page)
+                        }
+                        currentPageIndex = targetIndex
+                        totalCount = page.totalCount
                     }
-                    currentPageIndex = targetIndex
-                    totalCount = page.totalCount
+                    is ApiResult.Error -> {
+                        errorMessage = result.message
+                        if (result.isAuthError) signOut()
+                    }
                 }
-                is ApiResult.Error -> {
-                    errorMessage = result.message
-                    if (result.isAuthError) signOut()
-                }
+            } finally {
+                // Só a busca da geração atual pode apagar o "carregando": a
+                // busca antiga, cancelada por um reset, não pode desligar o
+                // indicador da busca nova.
+                if (generation == requestGeneration) isLoading = false
             }
         }
     }
