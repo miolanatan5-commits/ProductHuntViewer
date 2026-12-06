@@ -1,4 +1,4 @@
-package com.example.producthunt.ui.screens
+package com.natam.producthunt.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,13 +30,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.example.producthunt.data.DateUtils
-import com.example.producthunt.data.FeaturedFilter
-import com.example.producthunt.data.PlatformFilter
-import com.example.producthunt.data.PostFilters
-import com.example.producthunt.data.PostsOrder
-import com.example.producthunt.data.Topic
+import com.natam.producthunt.data.DateUtils
+import com.natam.producthunt.data.FeaturedFilter
+import com.natam.producthunt.data.PlatformFilter
+import com.natam.producthunt.data.PostFilters
+import com.natam.producthunt.data.PostsOrder
+import com.natam.producthunt.data.Topic
 
 /**
  * Painel com todos os filtros suportados pela query `posts` da API v2:
@@ -72,12 +76,17 @@ fun FilterSheet(
 
     // Resolve dinamicamente o slug do tópico da plataforma escolhida, buscando
     // na própria API (evita depender de um slug fixo que pode mudar).
+    // Só casa por slug exato ou nome exato: o `contains` antigo podia casar
+    // um tópico errado (ex: "Web Design" para o chip Web) e aplicar o filtro
+    // errado sem nenhum aviso.
     LaunchedEffect(selectedPlatform, availableTopics) {
         val platform = selectedPlatform
         if (platform != null) {
+            val expectedSlug = platform.searchTerm.replace(" ", "-")
             val match = availableTopics.firstOrNull {
-                it.slug.contains(platform.searchTerm.replace(" ", "-"), ignoreCase = true) ||
-                    it.name.contains(platform.label, ignoreCase = true)
+                it.slug.equals(expectedSlug, ignoreCase = true) ||
+                    it.slug.equals(platform.fallbackSlug, ignoreCase = true) ||
+                    it.name.equals(platform.label, ignoreCase = true)
             }
             topicSlug = match?.slug ?: platform.fallbackSlug
         }
@@ -91,7 +100,7 @@ fun FilterSheet(
                 .padding(20.dp)
                 .navigationBarsPadding()
         ) {
-            Text("Filtros", style = MaterialTheme.typography.titleLarge)
+            Text("Filtros", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(16.dp))
 
             Text("Plataforma", style = MaterialTheme.typography.labelMedium)
@@ -116,8 +125,28 @@ fun FilterSheet(
             }
 
             Spacer(Modifier.height(16.dp))
+            // Linha única com toggle: o rótulo "Somente hoje" e o interruptor
+            // são um só item acessível — o TalkBack anuncia o nome ao focar,
+            // em vez de um interruptor sem nome.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = onlyToday,
+                        role = Role.Switch,
+                        onValueChange = { checked ->
+                            onlyToday = checked
+                            if (checked) {
+                                val (start, end) = DateUtils.todayRangeIso()
+                                postedAfter = start
+                                postedBefore = end
+                            } else {
+                                postedAfter = ""
+                                postedBefore = ""
+                            }
+                        }
+                    )
+                    .semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -129,17 +158,7 @@ fun FilterSheet(
                 }
                 Switch(
                     checked = onlyToday,
-                    onCheckedChange = { checked ->
-                        onlyToday = checked
-                        if (checked) {
-                            val (start, end) = DateUtils.todayRangeIso()
-                            postedAfter = start
-                            postedBefore = end
-                        } else {
-                            postedAfter = ""
-                            postedBefore = ""
-                        }
-                    }
+                    onCheckedChange = null
                 )
             }
 

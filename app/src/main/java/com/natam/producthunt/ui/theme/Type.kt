@@ -1,4 +1,4 @@
-package com.example.producthunt.ui.theme
+package com.natam.producthunt.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

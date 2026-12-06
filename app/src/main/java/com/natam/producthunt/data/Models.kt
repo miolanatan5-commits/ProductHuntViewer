@@ -1,4 +1,4 @@
-package com.example.producthunt.data
+package com.natam.producthunt.data
 
 data class Post(
     val id: String,

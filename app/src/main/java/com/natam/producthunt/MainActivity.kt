@@ -1,7 +1,8 @@
-package com.example.producthunt
+package com.natam.producthunt
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -22,14 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.producthunt.data.ProductHuntApi
-import com.example.producthunt.data.TokenStore
-import com.example.producthunt.ui.MainViewModel
-import com.example.producthunt.ui.MainViewModelFactory
-import com.example.producthunt.ui.screens.FilterSheet
-import com.example.producthunt.ui.screens.PostsScreen
-import com.example.producthunt.ui.screens.TokenScreen
-import com.example.producthunt.ui.theme.ProductHuntTheme
+import com.natam.producthunt.data.FavoritesStore
+import com.natam.producthunt.data.Post
+import com.natam.producthunt.data.ProductHuntApi
+import com.natam.producthunt.data.TokenStore
+import com.natam.producthunt.ui.MainViewModel
+import com.natam.producthunt.ui.MainViewModelFactory
+import com.natam.producthunt.ui.screens.FilterSheet
+import com.natam.producthunt.ui.screens.PostsScreen
+import com.natam.producthunt.ui.screens.PostDetailScreen
+import com.natam.producthunt.ui.screens.TokenScreen
+import com.natam.producthunt.ui.theme.ProductHuntTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,14 +50,15 @@ class MainActivity : ComponentActivity() {
                 val initResult = remember(retryKey) {
                     runCatching {
                         val store = TokenStore(applicationContext)
-                        store to ProductHuntApi(store)
+                        val favorites = FavoritesStore(applicationContext)
+                        Triple(store, ProductHuntApi(store), favorites)
                     }
                 }
 
                 initResult.fold(
-                    onSuccess = { (tokenStore, api) ->
+                    onSuccess = { (tokenStore, api, favorites) ->
                         val viewModel: MainViewModel = viewModel(
-                            factory = MainViewModelFactory(tokenStore, api)
+                            factory = MainViewModelFactory(tokenStore, api, favorites)
                         )
                         ProductHuntApp(viewModel)
                     },
@@ -95,6 +100,7 @@ private fun InitErrorScreen(message: String, onRetry: () -> Unit) {
 @Composable
 fun ProductHuntApp(viewModel: MainViewModel) {
     var showFilters by remember { mutableStateOf(false) }
+    var selectedPost by remember { mutableStateOf<Post?>(null) }
 
     androidx.compose.runtime.LaunchedEffect(viewModel.hasToken) {
         if (viewModel.hasToken && viewModel.posts.isEmpty() && !viewModel.isLoading) {
@@ -105,10 +111,20 @@ fun ProductHuntApp(viewModel: MainViewModel) {
     if (!viewModel.hasToken) {
         TokenScreen(
             tokenValue = viewModel.tokenFieldValue,
-            onTokenChange = { viewModel.tokenFieldValue = it },
+            onTokenChange = { viewModel.onTokenFieldChange(it) },
             onSubmit = { viewModel.submitToken() },
             isValidating = viewModel.validatingToken,
             errorMessage = viewModel.tokenError
+        )
+    } else if (selectedPost != null) {
+        // Voltar na tela de detalhes volta para a lista, em vez de sair do app.
+        BackHandler { selectedPost = null }
+        val post = selectedPost!!
+        PostDetailScreen(
+            post = post,
+            isFavorite = viewModel.isFavorite(post.id),
+            onToggleFavorite = { viewModel.toggleFavorite(post) },
+            onBack = { selectedPost = null }
         )
     } else {
         PostsScreen(
@@ -119,11 +135,18 @@ fun ProductHuntApp(viewModel: MainViewModel) {
             pageNumber = viewModel.pageNumber,
             hasNextPage = viewModel.hasNextPage,
             hasPreviousPage = viewModel.hasPreviousPage,
+            onlyToday = viewModel.filters.onlyToday,
+            showFavoritesOnly = viewModel.showFavoritesOnly,
+            favoriteIds = viewModel.favoriteIds,
             onNextPage = { viewModel.goToNextPage() },
             onPreviousPage = { viewModel.goToPreviousPage() },
             onOpenFilters = { showFilters = true },
             onSignOut = { viewModel.signOut() },
-            onRefresh = { viewModel.resetAndLoad() }
+            onRefresh = { viewModel.resetAndLoad() },
+            onToggleToday = { viewModel.toggleToday() },
+            onToggleShowFavorites = { viewModel.toggleShowFavorites() },
+            onToggleFavorite = { viewModel.toggleFavorite(it) },
+            onOpenDetail = { selectedPost = it }
         )
 
         if (showFilters) {

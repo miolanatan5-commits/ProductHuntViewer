@@ -1,4 +1,4 @@
-package com.example.producthunt.data
+package com.natam.producthunt.data
 
 import android.content.Context
 import android.content.SharedPreferences

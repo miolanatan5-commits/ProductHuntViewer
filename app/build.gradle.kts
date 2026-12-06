@@ -15,15 +15,15 @@ val releaseProps = Properties().apply {
 }
 
 android {
-    namespace = "com.example.producthunt"
+    namespace = "com.natam.producthunt"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.producthunt"
+        applicationId = "com.natam.producthunt"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.2.1"
 
         vectorDrawables {
             useSupportLibrary = true
