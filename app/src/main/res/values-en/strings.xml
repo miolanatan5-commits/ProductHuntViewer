@@ -1,0 +1,112 @@
+<resources>
+    <string name="app_name">Product Hunt Viewer</string>
+
+    <!-- Main screen -->
+    <string name="title_favorites">Favorites</string>
+    <string name="count_favorites">%1$d favorites</string>
+    <string name="count_launches">%1$d launches</string>
+    <string name="count_on_page">%1$d on this page</string>
+    <string name="cd_refresh">Refresh list</string>
+    <string name="cd_show_all">Show all launches</string>
+    <string name="cd_show_favorites">Show favorites only</string>
+    <string name="cd_filters">Filters</string>
+    <string name="cd_sign_out">Sign out, change token</string>
+    <string name="cd_prev_page">Previous page</string>
+    <string name="cd_next_page">Next page</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="chip_today">Today only</string>
+    <string name="chip_favorites">Favorites</string>
+    <string name="chip_one_at_a_time">One at a time</string>
+    <string name="cd_today_on">Show only today\'s launches, on</string>
+    <string name="cd_today_off">Show only today\'s launches, off</string>
+    <string name="cd_favorites_on">Show favorites only, on</string>
+    <string name="cd_favorites_off">Show favorites only, off</string>
+    <string name="cd_one_at_a_time_on">Show one product at a time, on</string>
+    <string name="cd_one_at_a_time_off">Show one product at a time, off</string>
+    <string name="loading_launches">Loading launches…</string>
+    <string name="retry">Try again</string>
+    <string name="empty_favorites">You haven\'t favorited any launch yet.</string>
+    <string name="empty_no_results">No launches found with these filters.</string>
+    <string name="single_position">Product %1$d of %2$d · Page %3$d</string>
+    <string name="btn_prev_product">Previous product</string>
+    <string name="btn_next_product">Next product</string>
+    <string name="votes_comments">%1$d votes, %2$d comments</string>
+    <string name="card_topics"> Topics: %1$s.</string>
+    <string name="card_tap_details">Tap to see details.</string>
+    <string name="cd_remove_favorite">Remove %1$s from favorites</string>
+    <string name="cd_add_favorite">Favorite %1$s</string>
+
+    <!-- Init error screen -->
+    <string name="init_error_title">Could not start the app</string>
+    <string name="init_error_body">There was a problem preparing the secure token storage on this device.\n\nTechnical detail: %1$s</string>
+
+    <!-- Token screen -->
+    <string name="token_intro">To see the launches, the app needs a Product Hunt developer token. It\'s free and takes about 2 minutes.</string>
+    <string name="token_how_to">How to create your token</string>
+    <string name="token_step1">1. Tap the button below, Open the page to create the token.</string>
+    <string name="token_step2">2. Sign in to your Product Hunt account in the browser.</string>
+    <string name="token_step3">3. Tap New Application and give it any name, for example Product Hunt Viewer.</string>
+    <string name="token_step4">4. On the application page, copy the Developer Token. Careful: it\'s the token, not the Client ID or the Client Secret.</string>
+    <string name="token_step5">5. Come back here, paste the token in the field below and tap Sign in.</string>
+    <string name="token_open_page">Open the page to create the token</string>
+    <string name="token_field_label">Developer token</string>
+    <string name="token_show">Show token</string>
+    <string name="token_hide">Hide token</string>
+    <string name="token_enter">Sign in</string>
+    <string name="token_note">The token is stored encrypted only on this device. It is never sent anywhere except to the Product Hunt API.</string>
+
+    <!-- Filters -->
+    <string name="filter_title">Filters</string>
+    <string name="filter_platform">Platform</string>
+    <string name="filter_today">Today only</string>
+    <string name="filter_today_desc">Shows only the launches from the current day on this device</string>
+    <string name="filter_sort">Sort by</string>
+    <string name="filter_featured">Featured</string>
+    <string name="filter_topic">Topic</string>
+    <string name="filter_topic_label">Topic name or slug</string>
+    <string name="filter_show_advanced">Show advanced filters (dates, URL)</string>
+    <string name="filter_hide_advanced">Hide advanced filters</string>
+    <string name="filter_dates_auto">Dates are calculated automatically by the \"Today only\" switch above.</string>
+    <string name="filter_dates_format">Dates in ISO 8601 format, e.g. 2026-08-01T00:00:00Z</string>
+    <string name="filter_posted_after">Published after (postedAfter)</string>
+    <string name="filter_posted_before">Published before (postedBefore)</string>
+    <string name="filter_url">Exact product URL (url)</string>
+    <string name="filter_twitter_url">Twitter/X URL (twitterUrl)</string>
+    <string name="filter_clear">Clear</string>
+    <string name="filter_apply">Apply</string>
+    <string name="order_ranking">Ranking</string>
+    <string name="order_newest">Newest</string>
+    <string name="order_votes">Most voted</string>
+    <string name="order_featured_at">Featured date</string>
+    <string name="featured_any">All</string>
+    <string name="featured_only">Featured only</string>
+    <string name="featured_not">Not featured</string>
+
+    <!-- Details -->
+    <string name="detail_title">Details</string>
+    <string name="cd_back_to_list">Back to the list</string>
+    <string name="detail_published">Published on %1$s</string>
+    <string name="detail_featured">Featured on %1$s</string>
+    <string name="detail_topics">Topics</string>
+    <string name="detail_makers">Created by</string>
+    <string name="detail_description">Description</string>
+    <string name="detail_no_description">No description.</string>
+    <string name="detail_remove_favorite">Remove from favorites</string>
+    <string name="detail_favorite">Favorite</string>
+    <string name="detail_open_ph"> Open in Product Hunt</string>
+    <string name="detail_open_site"> Open product website</string>
+
+    <!-- API errors (resolved by key in the UI) -->
+    <string name="err_no_token">No token configured.</string>
+    <string name="err_invalid_token">Invalid token or no permission.</string>
+    <string name="err_invalid_token_short">Invalid token.</string>
+    <string name="err_http">HTTP error %1$s</string>
+    <string name="err_unknown">Unknown error</string>
+    <string name="err_connection">Connection failed: %1$s</string>
+    <string name="err_check_internet">check your internet connection</string>
+    <string name="err_unexpected">Unexpected error: %1$s</string>
+    <string name="err_parse_response">Failed to parse response: %1$s</string>
+    <string name="err_parse_post">Failed to parse post: %1$s</string>
+    <string name="err_parse_topics">Failed to parse topics: %1$s</string>
+    <string name="err_enter_token">Enter the developer token.</string>
+</resources>

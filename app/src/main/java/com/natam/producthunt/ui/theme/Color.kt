@@ -1,4 +1,4 @@
-package com.example.producthunt.ui.theme
+package com.natam.producthunt.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

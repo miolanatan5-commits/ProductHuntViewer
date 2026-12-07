@@ -1,3 +1,112 @@
 <resources>
     <string name="app_name">Product Hunt Viewer</string>
+
+    <!-- Tela principal -->
+    <string name="title_favorites">Favoritos</string>
+    <string name="count_favorites">%1$d favoritos</string>
+    <string name="count_launches">%1$d lançamentos</string>
+    <string name="count_on_page">%1$d nesta página</string>
+    <string name="cd_refresh">Atualizar lista</string>
+    <string name="cd_show_all">Mostrar todos os lançamentos</string>
+    <string name="cd_show_favorites">Mostrar só os favoritos</string>
+    <string name="cd_filters">Filtros</string>
+    <string name="cd_sign_out">Sair, trocar token</string>
+    <string name="cd_prev_page">Página anterior</string>
+    <string name="cd_next_page">Próxima página</string>
+    <string name="page_number">Página %1$d</string>
+    <string name="chip_today">Só hoje</string>
+    <string name="chip_favorites">Favoritos</string>
+    <string name="chip_one_at_a_time">Um por vez</string>
+    <string name="cd_today_on">Mostrar só os lançamentos de hoje, ativado</string>
+    <string name="cd_today_off">Mostrar só os lançamentos de hoje, desativado</string>
+    <string name="cd_favorites_on">Mostrar só os favoritos, ativado</string>
+    <string name="cd_favorites_off">Mostrar só os favoritos, desativado</string>
+    <string name="cd_one_at_a_time_on">Mostrar um produto por vez, ativado</string>
+    <string name="cd_one_at_a_time_off">Mostrar um produto por vez, desativado</string>
+    <string name="loading_launches">Carregando lançamentos…</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="empty_favorites">Você ainda não favoritou nenhum lançamento.</string>
+    <string name="empty_no_results">Nenhum lançamento encontrado com esses filtros.</string>
+    <string name="single_position">Produto %1$d de %2$d · Página %3$d</string>
+    <string name="btn_prev_product">Produto anterior</string>
+    <string name="btn_next_product">Próximo produto</string>
+    <string name="votes_comments">%1$d votos, %2$d comentários</string>
+    <string name="card_topics"> Tópicos: %1$s.</string>
+    <string name="card_tap_details">Toque para ver os detalhes.</string>
+    <string name="cd_remove_favorite">Remover %1$s dos favoritos</string>
+    <string name="cd_add_favorite">Favoritar %1$s</string>
+
+    <!-- Tela de erro de inicialização -->
+    <string name="init_error_title">Não foi possível iniciar o app</string>
+    <string name="init_error_body">Houve um problema ao preparar o armazenamento seguro do token neste aparelho.\n\nDetalhe técnico: %1$s</string>
+
+    <!-- Tela do token -->
+    <string name="token_intro">Para ver os lançamentos, o app precisa de um developer token do Product Hunt. É grátis e leva uns 2 minutos.</string>
+    <string name="token_how_to">Como criar o seu token</string>
+    <string name="token_step1">1. Toque no botão abaixo, Abrir página para criar o token.</string>
+    <string name="token_step2">2. Entre na sua conta do Product Hunt no navegador.</string>
+    <string name="token_step3">3. Toque em New Application, ou Criar aplicação, e dê um nome qualquer, por exemplo Product Hunt Viewer.</string>
+    <string name="token_step4">4. Na página da aplicação, copie o Developer Token. Atenção: é o token, não o Client ID nem o Client Secret.</string>
+    <string name="token_step5">5. Volte aqui, cole o token no campo abaixo e toque em Entrar.</string>
+    <string name="token_open_page">Abrir página para criar o token</string>
+    <string name="token_field_label">Developer token</string>
+    <string name="token_show">Mostrar token</string>
+    <string name="token_hide">Esconder token</string>
+    <string name="token_enter">Entrar</string>
+    <string name="token_note">O token fica salvo criptografado apenas neste aparelho. Ele nunca é enviado para nenhum lugar além da API do Product Hunt.</string>
+
+    <!-- Filtros -->
+    <string name="filter_title">Filtros</string>
+    <string name="filter_platform">Plataforma</string>
+    <string name="filter_today">Somente hoje</string>
+    <string name="filter_today_desc">Mostra só os lançamentos do dia atual do aparelho</string>
+    <string name="filter_sort">Ordenar por</string>
+    <string name="filter_featured">Destaque</string>
+    <string name="filter_topic">Tópico</string>
+    <string name="filter_topic_label">Nome ou slug do tópico</string>
+    <string name="filter_show_advanced">Mostrar filtros avançados (datas, URL)</string>
+    <string name="filter_hide_advanced">Ocultar filtros avançados</string>
+    <string name="filter_dates_auto">Datas calculadas automaticamente pelo interruptor \"Somente hoje\" acima.</string>
+    <string name="filter_dates_format">Datas em formato ISO 8601, ex: 2026-08-01T00:00:00Z</string>
+    <string name="filter_posted_after">Publicado após (postedAfter)</string>
+    <string name="filter_posted_before">Publicado antes (postedBefore)</string>
+    <string name="filter_url">URL exata do produto (url)</string>
+    <string name="filter_twitter_url">URL do Twitter/X (twitterUrl)</string>
+    <string name="filter_clear">Limpar</string>
+    <string name="filter_apply">Aplicar</string>
+    <string name="order_ranking">Ranking</string>
+    <string name="order_newest">Mais recentes</string>
+    <string name="order_votes">Mais votados</string>
+    <string name="order_featured_at">Data de destaque</string>
+    <string name="featured_any">Todos</string>
+    <string name="featured_only">Somente destaque</string>
+    <string name="featured_not">Não destacados</string>
+
+    <!-- Detalhes -->
+    <string name="detail_title">Detalhes</string>
+    <string name="cd_back_to_list">Voltar para a lista</string>
+    <string name="detail_published">Publicado em %1$s</string>
+    <string name="detail_featured">Em destaque em %1$s</string>
+    <string name="detail_topics">Tópicos</string>
+    <string name="detail_makers">Criado por</string>
+    <string name="detail_description">Descrição</string>
+    <string name="detail_no_description">Sem descrição.</string>
+    <string name="detail_remove_favorite">Remover dos favoritos</string>
+    <string name="detail_favorite">Favoritar</string>
+    <string name="detail_open_ph"> Abrir no Product Hunt</string>
+    <string name="detail_open_site"> Abrir site do produto</string>
+
+    <!-- Erros da API (resolvidos por chave na interface) -->
+    <string name="err_no_token">Nenhum token configurado.</string>
+    <string name="err_invalid_token">Token inválido ou sem permissão.</string>
+    <string name="err_invalid_token_short">Token inválido.</string>
+    <string name="err_http">Erro HTTP %1$s</string>
+    <string name="err_unknown">Erro desconhecido</string>
+    <string name="err_connection">Falha de conexão: %1$s</string>
+    <string name="err_check_internet">verifique sua internet</string>
+    <string name="err_unexpected">Erro inesperado: %1$s</string>
+    <string name="err_parse_response">Erro ao interpretar resposta: %1$s</string>
+    <string name="err_parse_post">Erro ao interpretar post: %1$s</string>
+    <string name="err_parse_topics">Erro ao interpretar tópicos: %1$s</string>
+    <string name="err_enter_token">Informe o developer token.</string>
 </resources>

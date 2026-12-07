@@ -1,20 +1,14 @@
-# Gradle / Android Studio
-.gradle/
-**/build/
-local.properties
-.cxx/
-.externalNativeBuild/
-.idea/
-*.iml
-.kotlin/
-.cg/
-
-# Signing secrets — nunca versionar
-release.keystore
-*.jks
 *.keystore
+*.jks
 release.properties
 release.properties.txt
-
-# Android debug artifacts are large and not intended for distribution
-apk/debug/
+keystore.properties
+local.properties
+build/
+.gradle/
+.cg/
+.kotlin/
+apk/
+*.apk
+.idea/
+*.iml

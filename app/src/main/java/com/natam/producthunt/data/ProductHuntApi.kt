@@ -1,4 +1,4 @@
-package com.example.producthunt.data
+package com.natam.producthunt.data
 
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -11,7 +11,17 @@ import java.util.concurrent.TimeUnit
 
 sealed class ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>()
-    data class Error(val message: String, val isAuthError: Boolean = false) : ApiResult<Nothing>()
+    /**
+     * Erro com chave estável + detalhe opcional. A API não tem Context,
+     * então não traduz aqui: a interface resolve a chave para o texto
+     * localizado (ver ui/ApiErrorText.kt). Mensagens do servidor GraphQL
+     * usam a chave "server" e o detalhe é a mensagem original (em inglês).
+     */
+    data class Error(
+        val key: String,
+        val detail: String? = null,
+        val isAuthError: Boolean = false
+    ) : ApiResult<Nothing>()
 }
 
 /**
@@ -29,7 +39,7 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
 
     private fun graphqlRequest(query: String): ApiResult<JSONObject> {
         val token = tokenStore.getToken()
-            ?: return ApiResult.Error("Nenhum token configurado.", isAuthError = true)
+            ?: return ApiResult.Error("no_token", isAuthError = true)
 
         val body = JSONObject().put("query", query).toString().toRequestBody(jsonMediaType)
 
@@ -44,27 +54,27 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
             client.newCall(request).execute().use { response ->
                 val bodyStr = response.body?.string().orEmpty()
                 if (response.code == 401 || response.code == 403) {
-                    return ApiResult.Error("Token inválido ou sem permissão.", isAuthError = true)
+                    return ApiResult.Error("invalid_token", isAuthError = true)
                 }
                 if (!response.isSuccessful) {
-                    return ApiResult.Error("Erro HTTP ${response.code}")
+                    return ApiResult.Error("http_error", detail = response.code.toString())
                 }
                 val json = JSONObject(bodyStr)
                 if (json.has("errors")) {
                     val errArray = json.getJSONArray("errors")
                     val msg = if (errArray.length() > 0) {
-                        errArray.getJSONObject(0).optString("message", "Erro desconhecido")
-                    } else "Erro desconhecido"
+                        errArray.getJSONObject(0).optString("message", "")
+                    } else ""
                     val isAuth = msg.contains("auth", ignoreCase = true) ||
                         msg.contains("token", ignoreCase = true)
-                    return ApiResult.Error(msg, isAuthError = isAuth)
+                    return ApiResult.Error("server", detail = msg.ifBlank { null }, isAuthError = isAuth)
                 }
                 ApiResult.Success(json.getJSONObject("data"))
             }
         } catch (e: IOException) {
-            ApiResult.Error("Falha de conexão: ${e.message ?: "verifique sua internet"}")
+            ApiResult.Error("connection_failed", detail = e.message)
         } catch (e: Exception) {
-            ApiResult.Error("Erro inesperado: ${e.message}")
+            ApiResult.Error("unexpected_error", detail = e.message)
         }
     }
 
@@ -129,7 +139,44 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
                         )
                     )
                 } catch (e: Exception) {
-                    ApiResult.Error("Erro ao interpretar resposta: ${e.message}")
+                    ApiResult.Error("parse_response", detail = e.message)
+                }
+            }
+        }
+    }
+
+    /** Busca um único post pelo ID — usado para recuperar favoritos salvos
+     *  cujos dados não estão mais no cache (ex: depois de reiniciar o app
+     *  numa versão antiga, que só salvava os IDs). Falha silenciosa: o
+     *  chamador simplesmente ignora os IDs que não voltarem. */
+    fun fetchPostById(postId: String): ApiResult<Post> {
+        val query = """
+            query {
+              post(id: "${escape(postId)}") {
+                id
+                name
+                tagline
+                description
+                votesCount
+                commentsCount
+                url
+                website
+                createdAt
+                featuredAt
+                thumbnail { url }
+                topics(first: 5) { edges { node { name } } }
+                makers { name }
+              }
+            }
+        """.trimIndent()
+
+        return when (val result = graphqlRequest(query)) {
+            is ApiResult.Error -> result
+            is ApiResult.Success -> {
+                try {
+                    ApiResult.Success(parsePost(result.data.getJSONObject("post")))
+                } catch (e: Exception) {
+                    ApiResult.Error("parse_post", detail = e.message)
                 }
             }
         }
@@ -162,7 +209,7 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
                     }
                     ApiResult.Success(topics)
                 } catch (e: Exception) {
-                    ApiResult.Error("Erro ao interpretar tópicos: ${e.message}")
+                    ApiResult.Error("parse_topics", detail = e.message)
                 }
             }
         }
@@ -182,13 +229,13 @@ class ProductHuntApi(private val tokenStore: TokenStore) {
             client.newCall(request).execute().use { response ->
                 when {
                     response.code == 401 || response.code == 403 ->
-                        ApiResult.Error("Token inválido.", isAuthError = true)
-                    !response.isSuccessful -> ApiResult.Error("Erro HTTP ${response.code}")
+                        ApiResult.Error("invalid_token_short", isAuthError = true)
+                    !response.isSuccessful -> ApiResult.Error("http_error", detail = response.code.toString())
                     else -> ApiResult.Success(true)
                 }
             }
         } catch (e: IOException) {
-            ApiResult.Error("Falha de conexão: ${e.message ?: "verifique sua internet"}")
+            ApiResult.Error("connection_failed", detail = e.message)
         }
     }
 

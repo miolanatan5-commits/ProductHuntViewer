@@ -1,4 +1,7 @@
-package com.example.producthunt.data
+package com.natam.producthunt.data
+
+import androidx.annotation.StringRes
+import com.natam.producthunt.R
 
 data class Post(
     val id: String,
@@ -30,18 +33,18 @@ data class PostsPage(
 )
 
 /** Ordenação suportada pela API (enum PostsOrder). */
-enum class PostsOrder(val apiValue: String, val label: String) {
-    RANKING("RANKING", "Ranking"),
-    NEWEST("NEWEST", "Mais recentes"),
-    VOTES("VOTES", "Mais votados"),
-    FEATURED_AT("FEATURED_AT", "Data de destaque")
+enum class PostsOrder(val apiValue: String, @StringRes val labelRes: Int) {
+    RANKING("RANKING", R.string.order_ranking),
+    NEWEST("NEWEST", R.string.order_newest),
+    VOTES("VOTES", R.string.order_votes),
+    FEATURED_AT("FEATURED_AT", R.string.order_featured_at)
 }
 
 /** Filtro de destaque (argumento booleano "featured" da API). */
-enum class FeaturedFilter(val label: String) {
-    ANY("Todos"),
-    FEATURED_ONLY("Somente destaque"),
-    NOT_FEATURED("Não destacados")
+enum class FeaturedFilter(@StringRes val labelRes: Int) {
+    ANY(R.string.featured_any),
+    FEATURED_ONLY(R.string.featured_only),
+    NOT_FEATURED(R.string.featured_not)
 }
 
 /**
