@@ -38,8 +38,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -47,27 +49,39 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.natam.producthunt.R
+import com.natam.producthunt.data.ApiResult
 import com.natam.producthunt.data.Post
+import com.natam.producthunt.ui.apiErrorText
 
 /**
- * Lista principal (melhorias 3 e 5).
- * - Cada cartão é um único item acessível: a coluna de texto é fundida
- *   numa só descrição (nome, tagline, votos, comentários, tópicos) e a
- *   miniatura é decorativa (contentDescription = null).
- * - Botão Atualizar na barra superior (antes só existia na tela de erro).
- * - Chips rápidos "Só hoje" e "Favoritos" bem visíveis, mais o chip
- *   "Um por vez": no modo "Um por vez" só um produto aparece por vez,
- *   com indicador "Produto X de Y" e botões grandes "Produto anterior" /
- *   "Próximo produto" — sem rolagem, para o TalkBack não perder itens.
- * - Tocar no cartão abre os detalhes dentro do app; o botão de estrela
- *   favorita fica separado, com nome acessível próprio.
+ * Lista principal.
+ *
+ * ACESSIBILIDADE — por que cada controle tem contentDescription explícito
+ * via Modifier.semantics (v1.3.1): na v1.3 os botões "Produto anterior" /
+ * "Próximo produto" e o chip "Um por vez" dependiam só do Text filho, e
+ * no Samsung do Natan o TalkBack anunciou "botão" sem nome — o texto do
+ * filho não chegou ao nó acessível do controle. Agora o rótulo está no
+ * próprio nó do controle (semantics + Role.Button / Role.Checkbox), sem
+ * depender do filho. Nenhum contentDescription em campo de texto aqui:
+ * não há campos de texto editáveis nesta tela.
+ *
+ * v1.3.2 — o cartão (PostCard): na v1.3.1 o clique + a descrição foram
+ * parar numa Column INTERNA, dentro de um Card que era só contêiner
+ * visual. Resultado no A31 do Natan: o TalkBack nunca encontrava o
+ * produto — só os dois botões grandes. O clique e a descrição têm que
+ * viver no nó MAIS EXTERNO do cartão, num único nó clicável (o próprio
+ * Card, via Card(onClick)), sem nenhum outro clicável aninhado. O botão
+ * de favorito é IRMÃO do Card (não filho), para o mergeDescendants do
+ * Card não engoli-lo — por isso ele fica sobreposto no canto do cartão
+ * dentro de um Box, e não dentro do Card.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostsScreen(
     posts: List<Post>,
     isLoading: Boolean,
-    errorMessage: String?,
+    errorMessage: ApiResult.Error?,
     totalCount: Int,
     pageNumber: Int,
     hasNextPage: Boolean,
@@ -94,6 +108,14 @@ fun PostsScreen(
     onOpenDetail: (Post) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val errorText = errorMessage?.let { apiErrorText(it) }
+    val refreshDesc = stringResource(R.string.cd_refresh)
+    val showAllDesc = stringResource(R.string.cd_show_all)
+    val showFavoritesDesc = stringResource(R.string.cd_show_favorites)
+    val filtersDesc = stringResource(R.string.cd_filters)
+    val signOutDesc = stringResource(R.string.cd_sign_out)
+    val prevPageDesc = stringResource(R.string.cd_prev_page)
+    val nextPageDesc = stringResource(R.string.cd_next_page)
 
     Scaffold(
         topBar = {
@@ -101,19 +123,17 @@ fun PostsScreen(
                 title = {
                     Column {
                         Text(
-                            if (showFavoritesOnly) "Favoritos" else "Product Hunt",
+                            if (showFavoritesOnly) stringResource(R.string.title_favorites) else "Product Hunt",
                             modifier = Modifier.semantics { heading() }
                         )
                         val countText = if (showFavoritesOnly) {
-                            // No modo Favoritos o contador é de favoritos,
-                            // não o total do feed.
                             if (favoriteIds.isNotEmpty()) {
-                                "${favoriteIds.size} favoritos"
+                                stringResource(R.string.count_favorites, favoriteIds.size)
                             } else null
                         } else if (totalCount > 0) {
-                            "$totalCount lançamentos"
+                            stringResource(R.string.count_launches, totalCount)
                         } else if (posts.isNotEmpty()) {
-                            "${posts.size} nesta página"
+                            stringResource(R.string.count_on_page, posts.size)
                         } else null
                         if (countText != null) {
                             Text(countText, style = MaterialTheme.typography.labelMedium)
@@ -121,24 +141,32 @@ fun PostsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onRefresh, enabled = !isLoading) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Atualizar lista")
+                    IconButton(
+                        onClick = onRefresh,
+                        enabled = !isLoading,
+                        modifier = Modifier.semantics { contentDescription = refreshDesc }
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
                     }
-                    IconButton(onClick = onToggleShowFavorites) {
-                        Icon(
-                            Icons.Filled.Star,
-                            contentDescription = if (showFavoritesOnly) {
-                                "Mostrar todos os lançamentos"
-                            } else {
-                                "Mostrar só os favoritos"
-                            }
-                        )
+                    IconButton(
+                        onClick = onToggleShowFavorites,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (showFavoritesOnly) showAllDesc else showFavoritesDesc
+                        }
+                    ) {
+                        Icon(Icons.Filled.Star, contentDescription = null)
                     }
-                    IconButton(onClick = onOpenFilters) {
-                        Icon(Icons.Filled.FilterList, contentDescription = "Filtros")
+                    IconButton(
+                        onClick = onOpenFilters,
+                        modifier = Modifier.semantics { contentDescription = filtersDesc }
+                    ) {
+                        Icon(Icons.Filled.FilterList, contentDescription = null)
                     }
-                    IconButton(onClick = onSignOut) {
-                        Icon(Icons.Filled.Logout, contentDescription = "Sair, trocar token")
+                    IconButton(
+                        onClick = onSignOut,
+                        modifier = Modifier.semantics { contentDescription = signOutDesc }
+                    ) {
+                        Icon(Icons.Filled.Logout, contentDescription = null)
                     }
                 }
             )
@@ -149,21 +177,32 @@ fun PostsScreen(
             // produto", para não haver duas navegações competindo.
             if (!oneAtATime) {
                 BottomAppBar {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onPreviousPage, enabled = hasPreviousPage && !isLoading) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Página anterior")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onPreviousPage,
+                            enabled = hasPreviousPage && !isLoading,
+                            modifier = Modifier.semantics { contentDescription = prevPageDesc }
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                        Text(
+                            stringResource(R.string.page_number, pageNumber),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        IconButton(
+                            onClick = onNextPage,
+                            enabled = hasNextPage && !isLoading,
+                            modifier = Modifier.semantics { contentDescription = nextPageDesc }
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                        }
                     }
-                    Text("Página $pageNumber", style = MaterialTheme.typography.labelMedium)
-                    IconButton(onClick = onNextPage, enabled = hasNextPage && !isLoading) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Próxima página")
-                    }
-                }
                 }
             }
         }
@@ -173,6 +212,15 @@ fun PostsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val todayDesc = stringResource(
+                if (onlyToday) R.string.cd_today_on else R.string.cd_today_off
+            )
+            val favoritesDesc = stringResource(
+                if (showFavoritesOnly) R.string.cd_favorites_on else R.string.cd_favorites_off
+            )
+            val oneAtATimeDesc = stringResource(
+                if (oneAtATime) R.string.cd_one_at_a_time_on else R.string.cd_one_at_a_time_off
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -182,17 +230,29 @@ fun PostsScreen(
                 FilterChip(
                     selected = onlyToday,
                     onClick = onToggleToday,
-                    label = { Text("Só hoje") }
+                    label = { Text(stringResource(R.string.chip_today)) },
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = todayDesc
+                        role = Role.Checkbox
+                    }
                 )
                 FilterChip(
                     selected = showFavoritesOnly,
                     onClick = onToggleShowFavorites,
-                    label = { Text("Favoritos") }
+                    label = { Text(stringResource(R.string.chip_favorites)) },
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = favoritesDesc
+                        role = Role.Checkbox
+                    }
                 )
                 FilterChip(
                     selected = oneAtATime,
                     onClick = onToggleOneAtATime,
-                    label = { Text("Um por vez") }
+                    label = { Text(stringResource(R.string.chip_one_at_a_time)) },
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = oneAtATimeDesc
+                        role = Role.Checkbox
+                    }
                 )
             }
             Box(modifier = Modifier.fillMaxSize()) {
@@ -206,10 +266,10 @@ fun PostsScreen(
                         ) {
                             CircularProgressIndicator()
                             Spacer(Modifier.height(12.dp))
-                            Text("Carregando lançamentos…")
+                            Text(stringResource(R.string.loading_launches))
                         }
                     }
-                    errorMessage != null && posts.isEmpty() -> {
+                    errorText != null && posts.isEmpty() -> {
                         Column(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -217,19 +277,19 @@ fun PostsScreen(
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(errorMessage, textAlign = TextAlign.Center)
+                            Text(errorText, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(12.dp))
                             androidx.compose.material3.TextButton(onClick = onRefresh) {
-                                Text("Tentar novamente")
+                                Text(stringResource(R.string.retry))
                             }
                         }
                     }
                     posts.isEmpty() -> {
                         Text(
                             if (showFavoritesOnly) {
-                                "Você ainda não favoritou nenhum lançamento."
+                                stringResource(R.string.empty_favorites)
                             } else {
-                                "Nenhum lançamento encontrado com esses filtros."
+                                stringResource(R.string.empty_no_results)
                             },
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -241,11 +301,18 @@ fun PostsScreen(
                     else -> {
                         if (oneAtATime && singlePost != null) {
                             // Modo "Um por vez": só um cartão na tela, sem
-                            // rolagem. O indicador de posição tem liveRegion
+                            // rolagem. O indicador de posição tem
+                            // contentDescription explícito + liveRegion
                             // educada: o TalkBack anuncia "Produto 3 de 20"
                             // a cada troca, e o foco não precisa sair dos
                             // botões grandes de navegação.
                             val current = singlePost
+                            val positionText = stringResource(
+                                R.string.single_position,
+                                singleIndex + 1, posts.size, pageNumber
+                            )
+                            val prevProductDesc = stringResource(R.string.btn_prev_product)
+                            val nextProductDesc = stringResource(R.string.btn_next_product)
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -253,9 +320,10 @@ fun PostsScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    "Produto ${singleIndex + 1} de ${posts.size} · Página $pageNumber",
+                                    positionText,
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.semantics {
+                                        contentDescription = positionText
                                         liveRegion = LiveRegionMode.Polite
                                     }
                                 )
@@ -276,8 +344,12 @@ fun PostsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(56.dp)
+                                            .semantics {
+                                                contentDescription = prevProductDesc
+                                                role = Role.Button
+                                            }
                                     ) {
-                                        Text("Produto anterior")
+                                        Text(prevProductDesc)
                                     }
                                     Button(
                                         onClick = onNextSingle,
@@ -285,8 +357,12 @@ fun PostsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(56.dp)
+                                            .semantics {
+                                                contentDescription = nextProductDesc
+                                                role = Role.Button
+                                            }
                                     ) {
-                                        Text("Próximo produto")
+                                        Text(nextProductDesc)
                                     }
                                 }
                                 if (isLoading) {
@@ -341,57 +417,86 @@ private fun PostCard(
     onToggleFavorite: () -> Unit
 ) {
     val topicsText = if (post.topics.isNotEmpty()) {
-        " Tópicos: ${post.topics.joinToString(", ")}."
+        stringResource(R.string.card_topics, post.topics.joinToString(", "))
     } else ""
     val cardDescription =
-        "${post.name}. ${post.tagline}. ${post.votesCount} votos, " +
-            "${post.commentsCount} comentários.$topicsText " +
-            "Toque para ver os detalhes."
+        "${post.name}. ${post.tagline}. " +
+            stringResource(R.string.votes_comments, post.votesCount, post.commentsCount) +
+            ".$topicsText " +
+            stringResource(R.string.card_tap_details)
+    val favoriteDesc = if (isFavorite) {
+        stringResource(R.string.cd_remove_favorite, post.name)
+    } else {
+        stringResource(R.string.cd_add_favorite, post.name)
+    }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onOpen
+    // UM SÓ nó clicável por cartão, e ele é o MAIS EXTERNO: o próprio
+    // Card, via Card(onClick). A descrição completa vive nesse mesmo nó
+    // (semantics + mergeDescendants + Role.Button). Não há nenhum outro
+    // clickable dentro do cartão — na v1.3.1 o clique estava numa Column
+    // interna e o TalkBack nunca encontrava o produto no A31.
+    // O botão de favorito é IRMÃO do Card (dentro do Box, por cima do
+    // canto superior direito), nunca filho dele: se estivesse dentro do
+    // Card, o mergeDescendants o engoliria e ele sumiria do TalkBack.
+    // O texto tem padding à direita para não passar por baixo da estrela.
+    // Sem miniatura, o cartão é só texto — continua lá do mesmo jeito.
+    Box(
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.Top
+        Card(
+            onClick = onOpen,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = cardDescription
+                    role = Role.Button
+                }
         ) {
-            if (post.thumbnailUrl != null) {
-                AsyncImage(
-                    model = post.thumbnailUrl,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .padding(end = 12.dp)
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clearAndSetSemantics { contentDescription = cardDescription }
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                Text(post.name, style = MaterialTheme.typography.titleLarge)
-                Text(post.tagline, style = MaterialTheme.typography.bodyLarge)
-                if (post.topics.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        post.topics.joinToString(" • "),
-                        style = MaterialTheme.typography.labelMedium
+                if (post.thumbnailUrl != null) {
+                    AsyncImage(
+                        model = post.thumbnailUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .padding(end = 12.dp)
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text("${post.votesCount} votos, ${post.commentsCount} comentários")
-            }
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = if (isFavorite) {
-                        "Remover ${post.name} dos favoritos"
-                    } else {
-                        "Favoritar ${post.name}"
+                // Coluna de texto PLANA: sem clickable, sem semantics
+                // próprio — os textos são fundidos no nó do Card.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 40.dp)
+                ) {
+                    Text(post.name, style = MaterialTheme.typography.titleLarge)
+                    Text(post.tagline, style = MaterialTheme.typography.bodyLarge)
+                    if (post.topics.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            post.topics.joinToString(" • "),
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
-                )
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.votes_comments, post.votesCount, post.commentsCount))
+                }
             }
+        }
+        IconButton(
+            onClick = onToggleFavorite,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp)
+                .semantics { contentDescription = favoriteDesc }
+        ) {
+            Icon(
+                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = null
+            )
         }
     }
 }

@@ -25,10 +25,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.natam.producthunt.R
 import com.natam.producthunt.data.Post
 
 /**
@@ -36,6 +39,7 @@ import com.natam.producthunt.data.Post
  * Antes, tocar num post abria direto o navegador.
  * Sem contentDescription em campo de texto aqui: não há campos de texto
  * nesta tela; a miniatura é decorativa (contentDescription = null).
+ * Os botões de ícone têm o rótulo no próprio IconButton, não só no Icon.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,28 +50,33 @@ fun PostDetailScreen(
     onBack: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val backDesc = stringResource(R.string.cd_back_to_list)
+    val favoriteDesc = if (isFavorite) {
+        stringResource(R.string.cd_remove_favorite, post.name)
+    } else {
+        stringResource(R.string.cd_add_favorite, post.name)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Detalhes") },
+                title = { Text(stringResource(R.string.detail_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar para a lista"
-                        )
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.semantics { contentDescription = backDesc }
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
                 actions = {
-                    IconButton(onClick = onToggleFavorite) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.semantics { contentDescription = favoriteDesc }
+                    ) {
                         Icon(
                             if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = if (isFavorite) {
-                                "Remover ${post.name} dos favoritos"
-                            } else {
-                                "Favoritar ${post.name}"
-                            }
+                            contentDescription = null
                         )
                     }
                 }
@@ -99,16 +108,18 @@ fun PostDetailScreen(
             Text(post.tagline, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
 
-            val stats = "${post.votesCount} votos, ${post.commentsCount} comentários"
-            Text(stats, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.votes_comments, post.votesCount, post.commentsCount),
+                style = MaterialTheme.typography.bodyMedium
+            )
             Spacer(Modifier.height(4.dp))
             Text(
-                "Publicado em ${post.createdAt}",
+                stringResource(R.string.detail_published, post.createdAt),
                 style = MaterialTheme.typography.bodyMedium
             )
             if (post.featuredAt != null) {
                 Text(
-                    "Em destaque em ${post.featuredAt}",
+                    stringResource(R.string.detail_featured, post.featuredAt),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -116,7 +127,7 @@ fun PostDetailScreen(
             if (post.topics.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Tópicos",
+                    stringResource(R.string.detail_topics),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -126,7 +137,7 @@ fun PostDetailScreen(
             if (post.makers.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Criado por",
+                    stringResource(R.string.detail_makers),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -135,12 +146,12 @@ fun PostDetailScreen(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                "Descrição",
+                stringResource(R.string.detail_description),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                post.description.ifBlank { "Sem descrição." },
+                post.description.ifBlank { stringResource(R.string.detail_no_description) },
                 style = MaterialTheme.typography.bodyLarge
             )
 
@@ -149,7 +160,11 @@ fun PostDetailScreen(
                 onClick = onToggleFavorite,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (isFavorite) "Remover dos favoritos" else "Favoritar")
+                Text(
+                    stringResource(
+                        if (isFavorite) R.string.detail_remove_favorite else R.string.detail_favorite
+                    )
+                )
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
@@ -157,7 +172,7 @@ fun PostDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                Text(" Abrir no Product Hunt")
+                Text(stringResource(R.string.detail_open_ph))
             }
             if (post.website != null) {
                 Spacer(Modifier.height(8.dp))
@@ -166,14 +181,14 @@ fun PostDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                    Text(" Abrir site do produto")
+                    Text(stringResource(R.string.detail_open_site))
                 }
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Voltar para a lista") }
+            ) { Text(stringResource(R.string.cd_back_to_list)) }
         }
     }
 }

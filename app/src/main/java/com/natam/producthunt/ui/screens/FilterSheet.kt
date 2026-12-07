@@ -31,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.natam.producthunt.R
 import com.natam.producthunt.data.DateUtils
 import com.natam.producthunt.data.FeaturedFilter
 import com.natam.producthunt.data.PlatformFilter
@@ -48,6 +50,7 @@ import com.natam.producthunt.data.Topic
  * mais o seletor de plataforma (que resolve pro tópico certo via busca na
  * própria API) e o interruptor "somente hoje" (calcula o intervalo do dia
  * no fuso do aparelho e converte pro formato ISO 8601/UTC que a API espera).
+ * Textos via stringResource: o painel muda de idioma com o sistema.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,10 +103,14 @@ fun FilterSheet(
                 .padding(20.dp)
                 .navigationBarsPadding()
         ) {
-            Text("Filtros", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(
+                stringResource(R.string.filter_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() }
+            )
             Spacer(Modifier.height(16.dp))
 
-            Text("Plataforma", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.filter_platform), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlatformFilter.entries.forEach { option ->
@@ -111,7 +118,6 @@ fun FilterSheet(
                         selected = selectedPlatform == option,
                         onClick = {
                             if (selectedPlatform == option) {
-                                // toca de novo pra desmarcar
                                 selectedPlatform = null
                                 topicSlug = ""
                             } else {
@@ -150,9 +156,9 @@ fun FilterSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Somente hoje", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.filter_today), style = MaterialTheme.typography.labelMedium)
                     Text(
-                        "Mostra só os lançamentos do dia atual do aparelho",
+                        stringResource(R.string.filter_today_desc),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -163,33 +169,33 @@ fun FilterSheet(
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Ordenar por", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.filter_sort), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PostsOrder.entries.forEach { option ->
                     FilterChip(
                         selected = order == option,
                         onClick = { order = option },
-                        label = { Text(option.label) }
+                        label = { Text(stringResource(option.labelRes)) }
                     )
                 }
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Destaque", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.filter_featured), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FeaturedFilter.entries.forEach { option ->
                     FilterChip(
                         selected = featured == option,
                         onClick = { featured = option },
-                        label = { Text(option.label) }
+                        label = { Text(stringResource(option.labelRes)) }
                     )
                 }
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Tópico", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.filter_topic), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = topicSlug,
@@ -197,7 +203,7 @@ fun FilterSheet(
                     topicSlug = it
                     selectedPlatform = null // digitar manualmente desmarca o chip de plataforma
                 },
-                label = { Text("Nome ou slug do tópico") },
+                label = { Text(stringResource(R.string.filter_topic_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -220,24 +226,26 @@ fun FilterSheet(
             Divider()
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                Text(if (showAdvanced) "Ocultar filtros avançados" else "Mostrar filtros avançados (datas, URL)")
+                Text(
+                    stringResource(
+                        if (showAdvanced) R.string.filter_hide_advanced else R.string.filter_show_advanced
+                    )
+                )
             }
 
             if (showAdvanced) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (onlyToday) {
-                        "Datas calculadas automaticamente pelo interruptor \"Somente hoje\" acima."
-                    } else {
-                        "Datas em formato ISO 8601, ex: 2026-08-01T00:00:00Z"
-                    },
+                    stringResource(
+                        if (onlyToday) R.string.filter_dates_auto else R.string.filter_dates_format
+                    ),
                     style = MaterialTheme.typography.labelMedium
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = postedAfter,
                     onValueChange = { postedAfter = it },
-                    label = { Text("Publicado após (postedAfter)") },
+                    label = { Text(stringResource(R.string.filter_posted_after)) },
                     singleLine = true,
                     enabled = !onlyToday,
                     modifier = Modifier.fillMaxWidth()
@@ -246,7 +254,7 @@ fun FilterSheet(
                 OutlinedTextField(
                     value = postedBefore,
                     onValueChange = { postedBefore = it },
-                    label = { Text("Publicado antes (postedBefore)") },
+                    label = { Text(stringResource(R.string.filter_posted_before)) },
                     singleLine = true,
                     enabled = !onlyToday,
                     modifier = Modifier.fillMaxWidth()
@@ -255,7 +263,7 @@ fun FilterSheet(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("URL exata do produto (url)") },
+                    label = { Text(stringResource(R.string.filter_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -263,7 +271,7 @@ fun FilterSheet(
                 OutlinedTextField(
                     value = twitterUrl,
                     onValueChange = { twitterUrl = it },
-                    label = { Text("URL do Twitter/X (twitterUrl)") },
+                    label = { Text(stringResource(R.string.filter_twitter_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -287,7 +295,7 @@ fun FilterSheet(
                         onlyToday = false
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Limpar") }
+                ) { Text(stringResource(R.string.filter_clear)) }
 
                 Button(
                     onClick = {
@@ -306,7 +314,7 @@ fun FilterSheet(
                         )
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Aplicar") }
+                ) { Text(stringResource(R.string.filter_apply)) }
             }
             Spacer(Modifier.height(8.dp))
         }

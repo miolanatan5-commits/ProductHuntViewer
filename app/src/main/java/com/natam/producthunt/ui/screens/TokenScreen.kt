@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +34,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.natam.producthunt.R
+import com.natam.producthunt.data.ApiResult
+import com.natam.producthunt.ui.apiErrorText
 
 /**
  * Primeiro uso (melhoria 1): guia passo a passo para criar o developer
@@ -48,8 +52,7 @@ import androidx.compose.ui.unit.dp
  *
  * Acessibilidade: nenhum contentDescription em OutlinedTextField — o
  * label "Developer token" é o nome acessível do campo (o mesmo padrão
- * corrigido no cliente de e-mail). O botão "Mostrar token" ajuda a
- * conferir o que foi colado com o TalkBack.
+ * corrigido no cliente de e-mail).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,11 +61,12 @@ fun TokenScreen(
     onTokenChange: (String) -> Unit,
     onSubmit: () -> Unit,
     isValidating: Boolean,
-    errorMessage: String?
+    errorMessage: ApiResult.Error?
 ) {
     val uriHandler = LocalUriHandler.current
     var showToken by remember { mutableStateOf(false) }
     val applicationsUrl = "https://www.producthunt.com/v2/oauth/applications"
+    val errorText = errorMessage?.let { apiErrorText(it) }
 
     Column(
         modifier = Modifier
@@ -72,21 +76,20 @@ fun TokenScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Product Hunt Viewer",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Para ver os lançamentos, o app precisa de um developer token " +
-                "do Product Hunt. É grátis e leva uns 2 minutos.",
+            text = stringResource(R.string.token_intro),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
 
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Como criar o seu token",
+            text = stringResource(R.string.token_how_to),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,11 +97,11 @@ fun TokenScreen(
         )
         Spacer(Modifier.height(8.dp))
         val steps = listOf(
-            "1. Toque no botão abaixo, Abrir página para criar o token.",
-            "2. Entre na sua conta do Product Hunt no navegador.",
-            "3. Toque em New Application, ou Criar aplicação, e dê um nome qualquer, por exemplo Product Hunt Viewer.",
-            "4. Na página da aplicação, copie o Developer Token. Atenção: é o token, não o Client ID nem o Client Secret.",
-            "5. Volte aqui, cole o token no campo abaixo e toque em Entrar."
+            stringResource(R.string.token_step1),
+            stringResource(R.string.token_step2),
+            stringResource(R.string.token_step3),
+            stringResource(R.string.token_step4),
+            stringResource(R.string.token_step5)
         )
         steps.forEach { step ->
             Text(
@@ -113,13 +116,13 @@ fun TokenScreen(
         OutlinedButton(
             onClick = { uriHandler.openUri(applicationsUrl) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Abrir página para criar o token") }
+        ) { Text(stringResource(R.string.token_open_page)) }
 
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
             value = tokenValue,
             onValueChange = onTokenChange,
-            label = { Text("Developer token") },
+            label = { Text(stringResource(R.string.token_field_label)) },
             singleLine = true,
             visualTransformation = if (showToken) {
                 VisualTransformation.None
@@ -128,11 +131,15 @@ fun TokenScreen(
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             isError = errorMessage != null,
-            supportingText = { errorMessage?.let { Text(it) } },
+            supportingText = { errorText?.let { Text(it) } },
             modifier = Modifier.fillMaxWidth()
         )
         TextButton(onClick = { showToken = !showToken }) {
-            Text(if (showToken) "Esconder token" else "Mostrar token")
+            Text(
+                stringResource(
+                    if (showToken) R.string.token_hide else R.string.token_show
+                )
+            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -144,14 +151,13 @@ fun TokenScreen(
             if (isValidating) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
             } else {
-                Text("Entrar")
+                Text(stringResource(R.string.token_enter))
             }
         }
 
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "O token fica salvo criptografado apenas neste aparelho. " +
-                "Ele nunca é enviado para nenhum lugar além da API do Product Hunt.",
+            text = stringResource(R.string.token_note),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )

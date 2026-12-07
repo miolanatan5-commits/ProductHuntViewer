@@ -39,14 +39,14 @@ class MainViewModel(
         tokenFieldValue = value
     }
 
-    var tokenError by mutableStateOf<String?>(null)
+    var tokenError by mutableStateOf<ApiResult.Error?>(null)
         private set
     var validatingToken by mutableStateOf(false)
         private set
 
     var isLoading by mutableStateOf(false)
         private set
-    var errorMessage by mutableStateOf<String?>(null)
+    var errorMessage by mutableStateOf<ApiResult.Error?>(null)
         private set
     var totalCount by mutableStateOf(0)
         private set
@@ -203,7 +203,7 @@ class MainViewModel(
     fun submitToken() {
         val token = tokenFieldValue.trim()
         if (token.isBlank()) {
-            tokenError = "Informe o developer token."
+            tokenError = ApiResult.Error("enter_token")
             return
         }
         validatingToken = true
@@ -218,7 +218,7 @@ class MainViewModel(
                     tokenFieldValue = ""
                     resetAndLoad()
                 }
-                is ApiResult.Error -> tokenError = result.message
+                is ApiResult.Error -> tokenError = result
             }
         }
     }
@@ -310,7 +310,7 @@ class MainViewModel(
                         totalCount = page.totalCount
                     }
                     is ApiResult.Error -> {
-                        errorMessage = result.message
+                        errorMessage = result
                         if (result.isAuthError) signOut()
                     }
                 }

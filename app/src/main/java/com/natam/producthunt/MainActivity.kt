@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.natam.producthunt.data.FavoritesStore
 import com.natam.producthunt.data.Post
@@ -94,16 +95,16 @@ private fun InitErrorScreen(message: String, onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Não foi possível iniciar o app", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.init_error_title), style = MaterialTheme.typography.titleLarge)
         androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
         Text(
-            "Houve um problema ao preparar o armazenamento seguro do token neste aparelho.\n\nDetalhe técnico: $message",
+            stringResource(R.string.init_error_body, message),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
         androidx.compose.foundation.layout.Spacer(Modifier.padding(12.dp))
         Button(onClick = onRetry) {
-            Text("Tentar novamente")
+            Text(stringResource(R.string.retry))
         }
     }
 }

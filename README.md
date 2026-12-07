@@ -1,7 +1,47 @@
-# Product Hunt Viewer — v1.3
+# Product Hunt Viewer — v1.3.2
 
 Android app (Kotlin + Jetpack Compose) para navegar e filtrar lançamentos
 do Product Hunt pela API GraphQL v2, com acessibilidade TalkBack.
+
+## O que mudou na v1.3.2 — cartão do produto no "Um por vez" corrigido
+
+- **Cartão do produto aparecendo no TalkBack (relato do Natan na v1.3.1):**
+  o chip "Um por vez" já estava rotulado certinho, mas o produto não
+  aparecia: o TalkBack só encontrava os botões de anterior/próximo.
+  Causa: na v1.3.1 o clique + a descrição do cartão foram parar numa
+  Column INTERNA, dentro de um Card que era só contêiner visual — esse
+  nó interno nunca entrou na ordem de foco do TalkBack no A31. Agora o
+  cartão tem UM SÓ nó clicável, e ele é o mais externo: o próprio Card,
+  via `Card(onClick)`, com `contentDescription` completa (nome, tagline,
+  votos, comentários, tópicos, "Toque para ver os detalhes") e
+  Role.Button no mesmo nó. Não há mais nenhum clickable aninhado dentro
+  do cartão. O botão de favorito virou IRMÃO do Card (sobreposto no
+  canto, dentro de um Box), para o mergeDescendants do Card não
+  engoli-lo — continua item separado, com rótulo próprio. O cartão
+  aparece também sem miniatura (só texto). O indicador "Produto X de Y"
+  e os botões Anterior/Próximo não mudaram — já estavam rotulados.
+
+## O que mudou na v1.3.1 — rótulos do TalkBack corrigidos + inglês
+
+- **Rótulos do modo "Um por vez" corrigidos (relato do Natan na v1.3):**
+  o chip "Um por vez", os botões "Produto anterior" / "Próximo produto"
+  e o cartão do produto anunciavam só "botão" no TalkBack. Causa: os
+  botões dependiam só do Text filho, e a descrição do cartão vivia numa
+  Column interna, dentro de um Card clicável — o TalkBack focava o Card
+  ("botão") e nunca alcançava a descrição do filho. Agora cada controle
+  tem `contentDescription` explícito no próprio nó (semantics +
+  Role.Button / Role.Checkbox), com o estado ligado/desligado anunciado
+  nos chips, e o clique + a descrição do cartão estão no mesmo nó (a
+  coluna de texto), com o botão de favorito como item separado. O
+  indicador "Produto X de Y · Página N" também tem contentDescription
+  explícito + liveRegion.
+- **Tradução para o inglês:** todos os textos da interface foram para
+  `res/values/strings.xml` (português) e `res/values-en/strings.xml`
+  (inglês), e o app segue o idioma do sistema Android. Os erros da API
+  também traduzem (a API devolve uma chave estável e a interface resolve
+  para o texto localizado). Nomes de produtos, descrições e tópicos vindos
+  da API não são traduzidos. Datas no formato ISO da API continuam como
+  vêm do servidor.
 
 ## O que mudou na v1.3 — modo "Um por vez"
 
