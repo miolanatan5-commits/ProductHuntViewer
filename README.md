@@ -1,7 +1,25 @@
-# Product Hunt Viewer — v1.2.1
+# Product Hunt Viewer — v1.3
 
 Android app (Kotlin + Jetpack Compose) para navegar e filtrar lançamentos
 do Product Hunt pela API GraphQL v2, com acessibilidade TalkBack.
+
+## O que mudou na v1.3 — modo "Um por vez"
+
+- Novo chip **"Um por vez"** na tela principal, ao lado de "Só hoje" e
+  "Favoritos": a lista some e aparece **só um produto por vez**, grande,
+  com o mesmo cartão acessível de antes (tocar abre os detalhes).
+- Botões grandes **"Produto anterior"** e **"Próximo produto"** (56 dp de
+  altura, nomes claros para o TalkBack). O anterior fica desativado no
+  primeiro produto; no último produto da página, o próximo busca a
+  próxima página da API automaticamente, em vez de travar.
+- Indicador **"Produto X de Y · Página N"** com liveRegion educada: o
+  TalkBack anuncia a posição a cada troca, sem exigir rolagem com dois
+  dedos. Motivo: no Samsung do Natan, com muitos itens na tela o resto
+  sumia e era preciso rolar com dois dedos para voltar.
+- A preferência fica salva e o modo continua ligado ao reabrir o app.
+- Funciona com os filtros "Só hoje" e "Favoritos": a navegação é só
+  dentro da lista filtrada atual; ao trocar de filtro ou atualizar, volta
+  ao primeiro produto. A lista normal continua igual com o modo desligado.
 
 ## O que mudou na v1.2.1 (correções da revisão do PR #2)
 

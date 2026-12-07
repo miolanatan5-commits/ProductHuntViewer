@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +55,10 @@ import com.natam.producthunt.data.Post
  *   numa só descrição (nome, tagline, votos, comentários, tópicos) e a
  *   miniatura é decorativa (contentDescription = null).
  * - Botão Atualizar na barra superior (antes só existia na tela de erro).
- * - Chips rápidos "Só hoje" e "Favoritos" bem visíveis.
+ * - Chips rápidos "Só hoje" e "Favoritos" bem visíveis, mais o chip
+ *   "Um por vez": no modo "Um por vez" só um produto aparece por vez,
+ *   com indicador "Produto X de Y" e botões grandes "Produto anterior" /
+ *   "Próximo produto" — sem rolagem, para o TalkBack não perder itens.
  * - Tocar no cartão abre os detalhes dentro do app; o botão de estrela
  *   favorita fica separado, com nome acessível próprio.
  */
@@ -71,6 +75,14 @@ fun PostsScreen(
     onlyToday: Boolean,
     showFavoritesOnly: Boolean,
     favoriteIds: Set<String>,
+    oneAtATime: Boolean,
+    singlePost: Post?,
+    singleIndex: Int,
+    hasPreviousSingle: Boolean,
+    hasNextSingle: Boolean,
+    onToggleOneAtATime: () -> Unit,
+    onNextSingle: () -> Unit,
+    onPreviousSingle: () -> Unit,
     onNextPage: () -> Unit,
     onPreviousPage: () -> Unit,
     onOpenFilters: () -> Unit,
@@ -132,7 +144,11 @@ fun PostsScreen(
             )
         },
         bottomBar = {
-            BottomAppBar {
+            // No modo "Um por vez" a paginação por página some: a navegação
+            // é feita só pelos botões grandes "Produto anterior / Próximo
+            // produto", para não haver duas navegações competindo.
+            if (!oneAtATime) {
+                BottomAppBar {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -147,6 +163,7 @@ fun PostsScreen(
                     IconButton(onClick = onNextPage, enabled = hasNextPage && !isLoading) {
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Próxima página")
                     }
+                }
                 }
             }
         }
@@ -171,6 +188,11 @@ fun PostsScreen(
                     selected = showFavoritesOnly,
                     onClick = onToggleShowFavorites,
                     label = { Text("Favoritos") }
+                )
+                FilterChip(
+                    selected = oneAtATime,
+                    onClick = onToggleOneAtATime,
+                    label = { Text("Um por vez") }
                 )
             }
             Box(modifier = Modifier.fillMaxSize()) {
@@ -217,20 +239,81 @@ fun PostsScreen(
                         )
                     }
                     else -> {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(posts, key = { it.id }) { post ->
-                                val isFavorite = favoriteIds.contains(post.id)
-                                PostCard(
-                                    post = post,
-                                    isFavorite = isFavorite,
-                                    onOpen = { onOpenDetail(post) },
-                                    onToggleFavorite = { onToggleFavorite(post) }
+                        if (oneAtATime && singlePost != null) {
+                            // Modo "Um por vez": só um cartão na tela, sem
+                            // rolagem. O indicador de posição tem liveRegion
+                            // educada: o TalkBack anuncia "Produto 3 de 20"
+                            // a cada troca, e o foco não precisa sair dos
+                            // botões grandes de navegação.
+                            val current = singlePost
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    "Produto ${singleIndex + 1} de ${posts.size} · Página $pageNumber",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.semantics {
+                                        liveRegion = LiveRegionMode.Polite
+                                    }
                                 )
+                                PostCard(
+                                    post = current,
+                                    isFavorite = favoriteIds.contains(current.id),
+                                    onOpen = { onOpenDetail(current) },
+                                    onToggleFavorite = { onToggleFavorite(current) }
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Button(
+                                        onClick = onPreviousSingle,
+                                        enabled = hasPreviousSingle && !isLoading,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(56.dp)
+                                    ) {
+                                        Text("Produto anterior")
+                                    }
+                                    Button(
+                                        onClick = onNextSingle,
+                                        enabled = hasNextSingle && !isLoading,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(56.dp)
+                                    ) {
+                                        Text("Próximo produto")
+                                    }
+                                }
+                                if (isLoading) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(posts, key = { it.id }) { post ->
+                                    val isFavorite = favoriteIds.contains(post.id)
+                                    PostCard(
+                                        post = post,
+                                        isFavorite = isFavorite,
+                                        onOpen = { onOpenDetail(post) },
+                                        onToggleFavorite = { onToggleFavorite(post) }
+                                    )
+                                }
                             }
                         }
                     }

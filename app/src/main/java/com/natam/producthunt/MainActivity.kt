@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.natam.producthunt.data.FavoritesStore
 import com.natam.producthunt.data.Post
 import com.natam.producthunt.data.ProductHuntApi
+import com.natam.producthunt.data.SettingsStore
 import com.natam.producthunt.data.TokenStore
 import com.natam.producthunt.ui.MainViewModel
 import com.natam.producthunt.ui.MainViewModelFactory
@@ -51,14 +52,17 @@ class MainActivity : ComponentActivity() {
                     runCatching {
                         val store = TokenStore(applicationContext)
                         val favorites = FavoritesStore(applicationContext)
-                        Triple(store, ProductHuntApi(store), favorites)
+                        val settings = SettingsStore(applicationContext)
+                        InitDeps(store, ProductHuntApi(store), favorites, settings)
                     }
                 }
 
                 initResult.fold(
-                    onSuccess = { (tokenStore, api, favorites) ->
+                    onSuccess = { deps ->
                         val viewModel: MainViewModel = viewModel(
-                            factory = MainViewModelFactory(tokenStore, api, favorites)
+                            factory = MainViewModelFactory(
+                                deps.tokenStore, deps.api, deps.favorites, deps.settings
+                            )
                         )
                         ProductHuntApp(viewModel)
                     },
@@ -73,6 +77,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private data class InitDeps(
+    val tokenStore: TokenStore,
+    val api: ProductHuntApi,
+    val favorites: FavoritesStore,
+    val settings: SettingsStore
+)
 
 @Composable
 private fun InitErrorScreen(message: String, onRetry: () -> Unit) {
@@ -138,6 +149,14 @@ fun ProductHuntApp(viewModel: MainViewModel) {
             onlyToday = viewModel.filters.onlyToday,
             showFavoritesOnly = viewModel.showFavoritesOnly,
             favoriteIds = viewModel.favoriteIds,
+            oneAtATime = viewModel.oneAtATime,
+            singlePost = viewModel.currentSinglePost,
+            singleIndex = viewModel.currentSingleIndex,
+            hasPreviousSingle = viewModel.hasPreviousSingle,
+            hasNextSingle = viewModel.hasNextSingle,
+            onToggleOneAtATime = { viewModel.toggleOneAtATime() },
+            onNextSingle = { viewModel.goToNextSingle() },
+            onPreviousSingle = { viewModel.goToPreviousSingle() },
             onNextPage = { viewModel.goToNextPage() },
             onPreviousPage = { viewModel.goToPreviousPage() },
             onOpenFilters = { showFilters = true },
